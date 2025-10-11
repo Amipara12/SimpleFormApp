@@ -1,0 +1,130 @@
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Simple Jenkins Build Form</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    form { max-width: 300px; margin: auto; }
+    label, input { display: block; margin-bottom: 10px; }
+    button { padding: 6px 12px; }
+    .success { color: green; }
+    .error { color: red; }
+  </style>
+</head>
+<body>
+  <form id="jenkinsForm">
+    <label for="branch">Branch Name:</label>
+    <input type="text" id="branch" name="branch" required>
+    <label for="buildType">Build Type:</label>
+    <input type="text" id="buildType" name="buildType" required>
+    <button type="submit">Trigger Build</button>
+  </form>
+  <div id="result"></div>
+  <script>
+    document.getElementById('jenkinsForm').onsubmit = async function(e) {
+      e.preventDefault();
+      const branch = document.getElementById('branch').value;
+      const buildType = document.getElementById('buildType').value;
+
+      // Jenkins API: change URLs, job names, creds accordingly
+      const jenkinsUrl = 'http://your-jenkins-server/job/your-job/buildWithParameters';
+      const params = new URLSearchParams({branch, buildType});
+      const response = await fetch(`${jenkinsUrl}?${params.toString()}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Basic ' + btoa('jenkins_user:jenkins_token'),
+          'Content-Type': 'application/x-www-form-urlencoded'
+        }
+      });
+      const resultDiv = document.getElementById('result');
+      if (response.ok) {
+        resultDiv.textContent = 'Build triggered successfully!';
+        resultDiv.className = 'success';
+      } else {
+        resultDiv.textContent = 'Error triggering build.';
+        resultDiv.className = 'error';
+      }
+    };
+  </script>
+</body>
+</html>
+
+html 
+
+pipeline {
+    agent any
+    parameters {
+        string(name: 'branch', defaultValue: 'main', description: 'Branch name to build')
+        string(name: 'buildType', defaultValue: 'debug', description: 'Type of build')
+    }
+    stages {
+        stage('Checkout') {
+            steps {
+                echo "Checking out branch: ${params.branch}"
+                // Replace with 'git' checkout if using source control
+                // git branch: "${params.branch}", url: 'https://github.com/Amipara12/jenkins.git'
+            }
+        }
+        stage('Build') {
+            steps {
+                echo "Building HTML project with build type ${params.buildType}"
+                // Example: Compile or preprocess HTML/CSS/JS if needed
+                // sh 'npm install' (if using Node.js for build steps)
+                // sh 'npm run build'
+            }
+        }
+        stage('Publish') {
+            steps {
+                echo "Publishing HTML artifacts"
+                // Archive HTML (static assets) for Jenkins artifacts or deployment
+                archiveArtifacts artifacts: '**/*.html', allowEmptyArchive: true
+            }
+        }
+    }
+    post {
+        success {
+            echo "Build completed successfully for ${params.branch}!"
+        }
+        failure {
+            echo "Build failed."
+        }
+    }
+}
+
+form
+
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'main', url: 'https://github.com/Amipara12/SimpleFormApp.git'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                dir('jenkins') {
+                    bat 'javac SimpleFormApp.java'
+                }
+            }
+        }
+
+        stage('Package JAR') {
+            steps {
+                echo '📦 Creating JAR package...'
+                dir('jenkins') {
+                    bat 'jar cvf SimpleFormApp.jar SimpleFormApp.class'
+                }
+            }
+        }
+
+        stage('Archive Artifact') {
+            steps {
+                archiveArtifacts artifacts: 'jenkins/*.jar', fingerprint: true
+            }
+        }
+    }
+}
+
